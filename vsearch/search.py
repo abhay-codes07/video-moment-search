@@ -10,6 +10,9 @@ import numpy as np
 from .index import Index
 from .model import Encoder, clean_query, split_temporal
 
+DEFAULT_REGION_WEIGHT = 0.5
+DEFAULT_SMOOTH = 2
+
 
 def smooth_per_video(scores: np.ndarray, frame_video: np.ndarray, radius: int) -> np.ndarray:
     """Triangular moving average along time, never mixing two videos.
@@ -32,8 +35,36 @@ def smooth_per_video(scores: np.ndarray, frame_video: np.ndarray, radius: int) -
     return out
 
 
+def frame_scores(region_scores: np.ndarray, region_frame: np.ndarray, full_row: np.ndarray,
+                 region_weight: float) -> tuple[np.ndarray, np.ndarray]:
+    """Combine per-region scores (R,) into one score per frame.
+
+    score = (1 - w) * full_frame + w * best_region, where best_region is the
+    highest-scoring region of that frame (the full frame itself counts, so a
+    frame with no crops keeps its full-frame score).  The full frame carries
+    scene context; a crop carries detail about a small subject.
+    Returns (frame score, row index of the best region per frame).
+    """
+    g = region_scores[full_row]
+    if region_weight <= 0 or len(region_scores) == len(full_row):
+        return g, full_row.copy()
+    order = np.argsort(region_scores, kind="stable")          # ascending: last write wins
+    best_row = full_row.copy()
+    best_row[region_frame[order]] = order
+    best = region_scores[best_row]
+    return (1.0 - region_weight) * g + region_weight * best, best_row
+
+
+def score_query(idx: Index, qv: np.ndarray, region_weight: float, smooth: int):
+    rs = idx.emb @ qv                                          # cosine similarity per region
+    fs, best_row = frame_scores(rs, idx.region_frame, idx.full_row, region_weight)
+    return smooth_per_video(fs, idx.frame_video, smooth), best_row
+
+
 def run_search(index_dir: str, queries_path: str, out_path: str, device: str = "auto",
-               smooth: int = 1, stats_path: str | None = None) -> list[dict]:
+               smooth: int = DEFAULT_SMOOTH, stats_path: str | None = None,
+               region_weight: float = DEFAULT_REGION_WEIGHT,
+               evidence_path: str | None = None) -> list[dict]:
     t0 = time.perf_counter()
     idx = Index(index_dir)
     enc = Encoder(idx.meta["model_id"], device)
@@ -42,13 +73,12 @@ def run_search(index_dir: str, queries_path: str, out_path: str, device: str = "
     queries = json.loads(Path(queries_path).read_text(encoding="utf-8"))
     enc.encode_texts(["warm up"])  # first call pays one-off allocation costs
 
-    answers, lat = [], []
+    answers, evidence, lat = [], [], []
     for q in queries:
         t1 = time.perf_counter()
         event, _relation, _context = split_temporal(clean_query(q["text"]))
         qv = enc.encode_texts([event])[0]
-        raw = idx.emb @ qv                       # cosine similarity per frame
-        sm = smooth_per_video(raw, idx.frame_video, smooth)
+        sm, best_row = score_query(idx, qv, region_weight, smooth)
         best = int(np.argmax(sm))
         lat.append(time.perf_counter() - t1)
         answers.append({
@@ -58,8 +88,12 @@ def run_search(index_dir: str, queries_path: str, out_path: str, device: str = "
             "time_s": round(float(idx.frame_time[best]), 2),
             "score": round(float(sm[best]), 4),
         })
+        evidence.append({"id": q["id"],
+                         "box": [round(float(v), 4) for v in idx.region_box[int(best_row[best])]]})
 
     Path(out_path).write_text(json.dumps(answers, indent=2), encoding="utf-8")
+    if evidence_path:
+        Path(evidence_path).write_text(json.dumps(evidence, indent=2), encoding="utf-8")
     stats = {
         "queries": len(queries),
         "device": enc.device,

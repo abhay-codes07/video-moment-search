@@ -17,7 +17,11 @@ def main() -> None:
     pi.add_argument("--out", required=True, help="index output folder")
     pi.add_argument("--model", default=None, help="Hugging Face checkpoint id")
     pi.add_argument("--fps", type=float, default=2.0, help="frames sampled per second")
-    pi.add_argument("--batch-size", type=int, default=16)
+    pi.add_argument("--batch-size", type=int, default=32)
+    pi.add_argument("--tiles", default=None,
+                    help='optional tile grids as COLSxROWS, comma separated, e.g. "3x2" (default: none)')
+    pi.add_argument("--no-motion", action="store_true",
+                    help="skip motion-guided subject crops (Checkpoint 1 behaviour)")
     pi.add_argument("--device", default="auto", help="auto | cpu | cuda | mps")
 
     ps = sub.add_parser("search", help="answer queries from a saved index")
@@ -25,18 +29,24 @@ def main() -> None:
     ps.add_argument("--queries", required=True, help='JSON array of {"id", "text"}')
     ps.add_argument("--out", required=True)
     ps.add_argument("--device", default="auto")
-    ps.add_argument("--smooth", type=int, default=1, help="temporal smoothing radius in samples (0 = off)")
+    ps.add_argument("--smooth", type=int, default=None, help="temporal smoothing radius in samples (0 = off)")
     ps.add_argument("--stats", default=None, help="optional path for latency stats JSON")
+    ps.add_argument("--region-weight", type=float, default=None,
+                    help="weight of the best crop vs the full frame (0 = full frame only)")
+    ps.add_argument("--evidence", default=None, help="optional path for the best region box per query")
 
     args = ap.parse_args()
     if args.cmd == "index":
-        from vsearch.index import build_index
+        from vsearch.index import DEFAULT_TILES, build_index
         from vsearch.model import DEFAULT_MODEL
         build_index(args.videos, args.out, args.model or DEFAULT_MODEL, args.fps,
-                    args.batch_size, args.device)
+                    args.batch_size, args.device, args.tiles or DEFAULT_TILES, not args.no_motion)
     else:
-        from vsearch.search import run_search
-        run_search(args.index, args.queries, args.out, args.device, args.smooth, args.stats)
+        from vsearch.search import DEFAULT_REGION_WEIGHT, DEFAULT_SMOOTH, run_search
+        run_search(args.index, args.queries, args.out, args.device,
+                   DEFAULT_SMOOTH if args.smooth is None else args.smooth, args.stats,
+                   DEFAULT_REGION_WEIGHT if args.region_weight is None else args.region_weight,
+                   args.evidence)
 
 
 if __name__ == "__main__":

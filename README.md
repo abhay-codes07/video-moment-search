@@ -22,19 +22,27 @@ Hugging Face Hub on first use.
 
     {"id": "Q02", "status": "FOUND", "video_id": "V2", "time_s": 19.0, "score": 0.1787}
 
-**Score** is the cosine similarity between the L2-normalised text embedding and
-the frame embedding, averaged over the frame and its two temporal neighbours
-(triangular weights 1-2-1). Range is [-1, 1]; with SigLIP 2 unrelated frames sit
-near 0.00-0.08 and good matches near 0.10-0.18. It is a ranking score, not a
+**Score** = `0.5 * cos(text, full frame) + 0.5 * cos(text, best region of that
+frame)`, then smoothed over neighbouring samples of the same video (triangular
+window, radius 2 = +/-1 s). Regions are the full frame plus zoomed crops around
+moving subjects. Range is [-1, 1]; with SigLIP 2 unrelated frames sit near
+0.00-0.08 and good matches near 0.10-0.18. It is a ranking score, not a
 probability.
 
-Optional flags: `index --fps 2 --model <hf id> --device cpu|cuda --batch-size 16`,
-`search --smooth 1 --stats stats.json`.
+Optional flags: `index --fps 2 --model <hf id> --device cpu|cuda --batch-size 32
+--no-motion --tiles 3x2`, `search --smooth 2 --region-weight 0.5 --stats stats.json
+--evidence boxes.json`.
+
+Reproduce Checkpoint 1 exactly: `git checkout checkpoint-1`, or on the current
+code `index --no-motion` and `search --region-weight 0 --smooth 1`.
 
 Extras:
 
     python tools/contact_sheet.py --videos videos --queries queries.json --answers answers.json --out contact_sheet.jpg
-    python tools/inspect_scores.py --index index --queries queries.json     # score curves + top-k
+    python tools/inspect_scores.py --index index --queries queries.json --labels eval/labels.json
+    python tools/evaluate.py --answers results/baseline_cp1_answers.json answers.json
+    python tools/compare_sheet.py --videos videos --queries queries.json --before results/baseline_cp1_answers.json --after answers.json --evidence results/cp2_evidence.json --out results/before_after.jpg
+    python -m pytest -q
 
 ## What is in the repository
 
@@ -43,10 +51,14 @@ Extras:
 | `main.py` | CLI (`index`, `search`) |
 | `vsearch/video.py` | frame sampling with exact presentation timestamps (PyAV) |
 | `vsearch/model.py` | encoder wrapper, query clean-up |
+| `vsearch/motion.py` | motion-guided subject crops (background median, blobs) |
 | `vsearch/index.py` | build / load the on-disk index |
 | `vsearch/search.py` | scoring, temporal smoothing, answer writing |
-| `tools/` | contact sheet and score-inspection helpers |
-| `answers.json`, `contact_sheet.jpg` | results on the supplied Checkpoint 1 clips |
+| `tools/` | contact sheet, before/after sheet, score inspection, evaluation |
+| `tests/` | fast tests for the failures that were investigated |
+| `eval/labels.json` | hand-labelled answer intervals, used only for measurement |
+| `answers.json`, `contact_sheet.jpg` | current results on all supplied clips and queries |
+| `results/` | frozen Checkpoint 1 baseline answers, evidence boxes, before/after sheet |
 | `NOTES.md` | design choices, measurements, failure analysis |
 | `AGENT_LOG.md` | how the coding agent was instructed and checked |
 | `CHANGELOG.md` | changes per checkpoint |

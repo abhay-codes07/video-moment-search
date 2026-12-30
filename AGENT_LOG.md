@@ -32,3 +32,40 @@ same answers (19-21 s start-up, about 0.1 s per query).
 
 **Not verified.** No comparison against CLIP ViT-B/32 was run. Timings are from
 one CPU laptop. Nothing was tested on videos other than the two supplied.
+
+## Checkpoint 2
+
+**Instruction.** Run the frozen Checkpoint 1 code on four videos and 13 queries
+and save the answers before touching anything. Then pick one miss, look at the
+footage, predict what one change will do, build it, and compare.
+
+**Check 1 - baseline is really frozen.** Checked out the `checkpoint-1` tag in
+a separate worktree and ran its `search` there, so the baseline answers cannot
+depend on edited code. Later, scoring the new index with crops switched off
+gave the same answers and scores to 4 decimals.
+
+**Check 2 - prediction vs result.** Prediction: 3x2 tiles fix Q11. Ran it:
+Q11 still returned V1 and total hits fell from 10 to 9. Decision: do not ship
+tiles as the default; keep them behind a flag.
+
+**Check 3 - look at the crops, not just the numbers.** Dumped the six
+best-scoring V4 crops for Q11. The correct crop was second by 0.001; the others
+showed the snack table and a jacket hanging on a chair. Decision: stop tuning weights (differences were
+smaller than this gap) and record the model limit instead.
+
+**Check 4 - the agent's first motion prototype held every full-size frame of a
+clip in memory.** Rewrote it as two decode passes that keep only 480x270
+copies. This was prompted by a run on the same laptop being stopped for low
+memory.
+
+**Check 5 - before/after sheet.** Rendered `results/before_after.jpg` and
+looked at every row; the evidence boxes for Q06, Q08 and Q12 sit on the
+backpack bench and the drinks table.
+
+**Decision.** Ship motion crops with weight 0.5 and smoothing radius 2. Report
+11/13 with the caveat that the extra hit is inside the noise and two queries
+are still wrong.
+
+**Not verified.** CPU timing and peak memory of the new pipeline. The larger
+model. Anything on footage with a moving camera, where the median background
+does not hold.
