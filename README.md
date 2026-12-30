@@ -29,9 +29,14 @@ moving subjects. Range is [-1, 1]; with SigLIP 2 unrelated frames sit near
 0.00-0.08 and good matches near 0.10-0.18. It is a ranking score, not a
 probability.
 
+A query is answered `{"id": ..., "status": "NOT_FOUND"}` when the evidence
+check in `vsearch/verify.py` fails: some phrase of the query scores below 0.055
+near the best frame, or a different colour fits a colour phrase better by more
+than 0.021. Scores of FOUND answers are unchanged by the check.
+
 Optional flags: `index --fps 2 --model <hf id> --device cpu|cuda --batch-size 32
 --no-motion --tiles 3x2`, `search --smooth 2 --region-weight 0.5 --stats stats.json
---evidence boxes.json`.
+--evidence evidence.json --no-reject --min-phrase 0.055 --colour-margin -0.021`.
 
 Reproduce Checkpoint 1 exactly: `git checkout checkpoint-1`, or on the current
 code `index --no-motion` and `search --region-weight 0 --smooth 1`.
@@ -42,6 +47,7 @@ Extras:
     python tools/inspect_scores.py --index index --queries queries.json --labels eval/labels.json
     python tools/evaluate.py --answers results/baseline_cp1_answers.json answers.json
     python tools/compare_sheet.py --videos videos --queries queries.json --before results/baseline_cp1_answers.json --after answers.json --evidence results/cp2_evidence.json --out results/before_after.jpg
+    python tools/calibrate.py --index index --queries queries.json eval/calibration_queries.json
     python -m pytest -q
 
 ## What is in the repository
@@ -54,11 +60,13 @@ Extras:
 | `vsearch/motion.py` | motion-guided subject crops (background median, blobs) |
 | `vsearch/index.py` | build / load the on-disk index |
 | `vsearch/search.py` | scoring, temporal smoothing, answer writing |
+| `vsearch/verify.py` | phrase and colour evidence checks, NOT_FOUND decision |
 | `tools/` | contact sheet, before/after sheet, score inspection, evaluation |
 | `tests/` | fast tests for the failures that were investigated |
 | `eval/labels.json` | hand-labelled answer intervals, used only for measurement |
 | `answers.json`, `contact_sheet.jpg` | current results on all supplied clips and queries |
-| `results/` | frozen Checkpoint 1 baseline answers, evidence boxes, before/after sheet |
+| `results/` | frozen baseline answers per checkpoint, evidence files, before/after sheets |
+| `eval/calibration_queries.json` | negative queries written for threshold calibration |
 | `NOTES.md` | design choices, measurements, failure analysis |
 | `AGENT_LOG.md` | how the coding agent was instructed and checked |
 | `CHANGELOG.md` | changes per checkpoint |

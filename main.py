@@ -33,7 +33,12 @@ def main() -> None:
     ps.add_argument("--stats", default=None, help="optional path for latency stats JSON")
     ps.add_argument("--region-weight", type=float, default=None,
                     help="weight of the best crop vs the full frame (0 = full frame only)")
-    ps.add_argument("--evidence", default=None, help="optional path for the best region box per query")
+    ps.add_argument("--evidence", default=None,
+                    help="optional path for per-query evidence (candidate, crop box, phrase scores, decision)")
+    ps.add_argument("--no-reject", action="store_true", help="always answer FOUND (Checkpoint 2 behaviour)")
+    ps.add_argument("--min-phrase", type=float, default=None, help="reject if the weakest phrase scores below this")
+    ps.add_argument("--colour-margin", type=float, default=None,
+                    help="reject if another colour beats the stated one by more than this (negative number)")
 
     args = ap.parse_args()
     if args.cmd == "index":
@@ -43,10 +48,13 @@ def main() -> None:
                     args.batch_size, args.device, args.tiles or DEFAULT_TILES, not args.no_motion)
     else:
         from vsearch.search import DEFAULT_REGION_WEIGHT, DEFAULT_SMOOTH, run_search
+        from vsearch.verify import DEFAULT_COLOUR_MARGIN, DEFAULT_MIN_PHRASE
         run_search(args.index, args.queries, args.out, args.device,
                    DEFAULT_SMOOTH if args.smooth is None else args.smooth, args.stats,
                    DEFAULT_REGION_WEIGHT if args.region_weight is None else args.region_weight,
-                   args.evidence)
+                   args.evidence, not args.no_reject,
+                   DEFAULT_MIN_PHRASE if args.min_phrase is None else args.min_phrase,
+                   DEFAULT_COLOUR_MARGIN if args.colour_margin is None else args.colour_margin)
 
 
 if __name__ == "__main__":

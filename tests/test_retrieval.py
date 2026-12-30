@@ -18,6 +18,7 @@ from vsearch.index import parse_tiles, tile_boxes  # noqa: E402
 from vsearch.motion import expand, motion_boxes  # noqa: E402
 from vsearch.model import clean_query, split_temporal  # noqa: E402
 from vsearch.search import frame_scores, smooth_per_video  # noqa: E402
+from vsearch.verify import colour_swaps, decide, phrases, variants  # noqa: E402
 
 
 def test_temporal_clause_is_not_scored():
@@ -90,3 +91,39 @@ def test_smoothing_never_mixes_videos():
     video = np.array([0, 0, 0, 1, 1, 1])
     out = smooth_per_video(scores, video, radius=1)
     assert out[3] == 0.0 and out[2] > out[1] > 0.0
+
+
+# --- Checkpoint 3: rejection -------------------------------------------------
+
+def test_query_is_cut_into_checkable_phrases():
+    ps = phrases("a person in the locker-lined hallway wearing a bright yellow motorcycle helmet")
+    assert ps == ["the locker-lined hallway", "a bright yellow motorcycle helmet"]   # "a person" is too vague
+    # positional words are not evidence
+    assert "the edge" not in phrases("a small red fire hydrant on grass at the edge of a parking lot")
+
+
+def test_either_colour_satisfies_an_or():
+    assert variants("a pink or red bench") == ["a pink bench", "a red bench"]
+    assert variants("a black bench") == ["a black bench"]
+
+
+def test_colour_swaps_replace_only_the_stated_colour():
+    swaps = colour_swaps("a bright yellow school bus driving")
+    assert "a white school bus driving" in swaps and len(swaps) == 11
+    assert not any("yellow" in s for s in swaps)
+    assert colour_swaps("the snack table") == []
+
+
+def test_rejection_rule_on_the_failures_that_were_investigated():
+    """Numbers are the measured ones from NOTES.md (Q16, Q18, Q15)."""
+    wrong_colour = {"min_phrase": 0.071, "weakest": "a bright yellow school bus driving",
+                    "colour_margin": -0.052, "colour_phrase": "a bright yellow school bus driving"}
+    absent = {"min_phrase": -0.001, "weakest": "a bright yellow motorcycle helmet",
+              "colour_margin": -0.029, "colour_phrase": "a bright yellow motorcycle helmet"}
+    genuine_small = {"min_phrase": 0.058, "weakest": "the pale wall",
+                     "colour_margin": 0.005, "colour_phrase": "a slim black pole"}
+    assert decide(wrong_colour)[0] is False and "colour" in decide(wrong_colour)[1]
+    assert decide(absent)[0] is False and "weak phrase" in decide(absent)[1]
+    assert decide(genuine_small)[0] is True
+    no_colour = {"min_phrase": 0.09, "weakest": "x", "colour_margin": None, "colour_phrase": None}
+    assert decide(no_colour)[0] is True

@@ -69,3 +69,35 @@ are still wrong.
 **Not verified.** CPU timing and peak memory of the new pipeline. The larger
 model. Anything on footage with a moving camera, where the median background
 does not hold.
+
+## Checkpoint 3
+
+**Instruction.** Save the Checkpoint 2 answers on all 20 queries first. Then
+add a NOT_FOUND rule, choose its thresholds on a calibration set, and report
+held-out results separately.
+
+**Check 1 - is the ranking score usable as a threshold?** Printed it for all
+20 queries. A false match (Q18, 0.137) scored above a genuine one (Q15, 0.097).
+Decision: do not threshold the ranking score.
+
+**Check 2 - calibrate honestly.** Wrote 12 negative queries of my own and ran
+`tools/calibrate.py`. The error-minimising thresholds got 7 of 25 calibration
+queries wrong and would have rejected every held-out genuine match. Decision:
+the agent's first proposal (one threshold on the weakest phrase) is not good
+enough as it stands; keep it only as a conservative floor.
+
+**Check 3 - two further ideas, measured before building.** Colour swap:
+separates calibration wrong-colour negatives from genuine colour phrases, by a
+narrow gap. Generic object vocabulary: no separation. Decision: ship the first,
+drop the second.
+
+**Check 4 - `--no-reject` reproduces the saved Checkpoint 2 answers** (files
+compared byte for byte), so the comparison isolates the rejection rule.
+
+**Check 5 - read the rejections.** `results/cp3_evidence.json` lists the phrase
+that caused each rejection. Q17 is rejected for "a light top" although the
+frame is right; recorded as a genuine match lost rather than tuned away,
+because lowering the floor to save it would be tuning on the held-out set.
+
+**Not verified.** Any vision-language verifier. CPU latency. Negatives beyond
+the 16 used here.

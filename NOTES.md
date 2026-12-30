@@ -265,3 +265,133 @@ does not.
    splitting reliably needs a parser.
 3. Score short clips instead of single frames for transitions such as
    "getting up".
+
+## Checkpoint 3 - when should search return nothing?
+
+Twenty queries on V1-V4. Short version: the rule rejects all four false
+matches in the supplied held-out queries and loses one genuine match, but on
+my own calibration negatives it rejects only 3 of 12. It works for wrong
+colours and clearly absent objects; it does not work for absent objects or
+actions that fit the scene (a basketball game in a gym).
+
+### Previous system first
+
+`results/baseline_cp2_answers.json` is the Checkpoint 2 system (commit tagged
+`checkpoint-2`) on all 20 queries, saved before any change. It answers FOUND to
+everything. Running the new code with `--no-reject` reproduces that file
+byte for byte.
+
+### Labels and splits
+
+My reading of the footage (`eval/labels.json`):
+
+| Query | Label | Why |
+|---|---|---|
+| Q14 cyclist in the gym | NOT_FOUND | nobody cycles in V3 |
+| Q15 sign on a slim pole, waiting room | V1, whole clip | sign stand at the left wall |
+| Q16 bright yellow school bus | NOT_FOUND | the bus in V2 is white |
+| Q17 light handbag beside a seated person in a light top | V1, whole clip | tan bag next to the person in the pale hoodie |
+| Q18 yellow motorcycle helmet in the hallway | NOT_FOUND | no helmet in V4 |
+| Q19 customer in sunglasses reaches toward the seller | V4, 50-54 s | hands meet over the table at about 52 s |
+| Q20 red bicycle beside the pink bench | NOT_FOUND | no bicycle in V1 |
+
+- **Calibration set:** Q01-Q13 (all have a match) plus twelve negatives I wrote
+  for these clips, `eval/calibration_queries.json` (C01-C12): absent objects
+  (dog, horse, wheelchair, vending machine, motorcycle, umbrella), absent
+  actions (basketball game, mopping) and wrong details (red double-decker bus,
+  green hydrant, blue bench, orange safety vest).
+- **Held out:** Q14-Q20. Thresholds were set from calibration rows only.
+  Disclosure: I printed phrase scores for Q14-Q20 while designing the features,
+  before the calibration set existed, so the choice of *features* is not blind
+  to them. The threshold values are.
+
+### What does not work
+
+| Signal | Calibration result |
+|---|---|
+| Threshold on the ranking score | positives 0.075-0.179, negatives 0.063-0.150. Best threshold gets 7 of 25 wrong and would reject all three held-out genuine matches. |
+| Threshold on the weakest phrase alone, chosen to minimise calibration errors (0.081) | 7 of 25 wrong; rejects all three held-out genuine matches. |
+| Mean phrase score | 8 of 25 wrong. |
+| Phrase vs best of 90 generic object names on the same crop | no separation: genuine phrases go down to -0.083, absent ones up to +0.055. |
+
+The model matches by association. "A basketball game being played" scores
+0.131 on an empty gym floor; "a person mopping the wooden gym floor" 0.125;
+"a red double-decker bus" 0.111 on the white coach.
+
+### The rule that ships (`vsearch/verify.py`)
+
+After the best frame is chosen, the query is cut at prepositions into short
+phrases (purely positional ones such as "the edge" are dropped). Each phrase is
+scored against every region of the frames within 2 s of the answer.
+
+1. **Weakest phrase.** Reject if any phrase scores below **0.055**.
+   Chosen as: just below the weakest phrase of any calibration query whose
+   retrieved frame was correct (Q07 "grass", 0.056). It is deliberately
+   conservative: the calibration-optimal value (0.081) throws away too many
+   genuine matches.
+2. **Colour swap.** For a phrase naming a colour, score the same phrase with
+   each of 11 other colours on the region where it matched best. Reject if
+   another colour wins by more than **0.021**. Chosen as the middle of the
+   calibration gap: wrong-colour negatives -0.036, -0.030, -0.023; genuine
+   colour phrases no lower than -0.019. For "pink or red", either colour may
+   pass.
+
+The gap for rule 2 is 0.004 wide on four negatives. It is a real effect
+(the white-bus crop prefers "white" over "yellow" by 0.052) but the threshold
+is not well determined.
+
+### Results, all 20 queries
+
+| | Checkpoint 2 (always FOUND) | Checkpoint 3 |
+|---|---|---|
+| False matches rejected (Q14, Q16, Q18, Q20) | 0 / 4 | 4 / 4 |
+| Genuine matches still answered (16) | 16 | 14 |
+| ...of which at a correct frame | 13 | 12 |
+| Correct overall (hit or correct rejection) | 13 / 20 | 16 / 20 |
+
+Genuine matches lost:
+
+- **Q17** (held out): the right frame was found, then rejected because
+  "a light top" scored 0.042. A real loss.
+- **Q11** (calibration): rejected because "a high bun bending" scored 0.048.
+  Its retrieved frame was already wrong (wrong video), so this replaces a wrong
+  answer with NOT_FOUND; whether that is better depends on how a wrong FOUND is
+  scored against a missed one.
+
+Still wrong and not rejected: Q13 (2 s early) and Q19 (V4 at 13.5 s; the
+exchange is at about 52 s). Q19 passes the check because the snack table,
+seller and customers are all present at 13.5 s; the check asks whether the
+parts are visible, not whether the action is happening.
+
+Split by set:
+
+| Set | False matches rejected | Genuine kept | Kept at a correct frame |
+|---|---|---|---|
+| Calibration (13 positives, 12 negatives) | 3 / 12 | 12 / 13 | 11 / 13 |
+| Held out Q14-Q20 (3 positives, 4 negatives) | 4 / 4 | 2 / 3 | 1 / 3 |
+
+The held-out negatives are rejected far more often than the calibration ones.
+That is not because the rule generalises well; it is because three of the four
+held-out negatives hinge on a colour or a clearly absent object, and nine of my
+twelve calibration negatives are scene-plausible objects and actions, which the
+rule cannot catch (C01 dog, C02 horse, C03 red double-decker, C05 wheelchair,
+C07 basketball game, C08 mopping, C09 vending machine, C11 motorcycle,
+C12 umbrella all stay FOUND). On unseen negatives of that kind, expect most to
+get through.
+
+`results/cp3_before_after.jpg` shows Q14-Q20 before and after;
+`results/cp3_evidence.json` has the phrase scores and the decision for every
+query.
+
+### Cost
+
+Warm query latency on the laptop GPU went from 12 ms to 43 ms mean (61 ms
+worst) because each query now encodes its phrases and colour variants. No
+change to indexing or index size. Not measured on CPU.
+
+### What would actually fix this
+
+A model that answers a yes/no question about the candidate frame (a small
+vision-language model) is the standard tool for this. I did not run one: the
+laptop had under 2 GB of free RAM and an earlier attempt to load a larger
+encoder was stopped for low memory. So this is untested here, not a result.

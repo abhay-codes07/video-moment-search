@@ -9,6 +9,7 @@ import numpy as np
 
 from .index import Index
 from .model import Encoder, clean_query, split_temporal
+from .verify import DEFAULT_COLOUR_MARGIN, DEFAULT_MIN_PHRASE, decide, evidence as phrase_evidence
 
 DEFAULT_REGION_WEIGHT = 0.5
 DEFAULT_SMOOTH = 2
@@ -64,7 +65,9 @@ def score_query(idx: Index, qv: np.ndarray, region_weight: float, smooth: int):
 def run_search(index_dir: str, queries_path: str, out_path: str, device: str = "auto",
                smooth: int = DEFAULT_SMOOTH, stats_path: str | None = None,
                region_weight: float = DEFAULT_REGION_WEIGHT,
-               evidence_path: str | None = None) -> list[dict]:
+               evidence_path: str | None = None, reject: bool = True,
+               min_phrase: float = DEFAULT_MIN_PHRASE,
+               colour_margin: float = DEFAULT_COLOUR_MARGIN) -> list[dict]:
     t0 = time.perf_counter()
     idx = Index(index_dir)
     enc = Encoder(idx.meta["model_id"], device)
@@ -80,16 +83,30 @@ def run_search(index_dir: str, queries_path: str, out_path: str, device: str = "
         qv = enc.encode_texts([event])[0]
         sm, best_row = score_query(idx, qv, region_weight, smooth)
         best = int(np.argmax(sm))
+        accept, reason, ev = True, "not checked", None
+        if reject:
+            ev = phrase_evidence(idx, enc, event, best)
+            accept, reason = decide(ev, min_phrase, colour_margin)
         lat.append(time.perf_counter() - t1)
-        answers.append({
-            "id": q["id"],
-            "status": "FOUND",
-            "video_id": idx.video_ids[int(idx.frame_video[best])],
-            "time_s": round(float(idx.frame_time[best]), 2),
-            "score": round(float(sm[best]), 4),
+        if accept:
+            answers.append({
+                "id": q["id"],
+                "status": "FOUND",
+                "video_id": idx.video_ids[int(idx.frame_video[best])],
+                "time_s": round(float(idx.frame_time[best]), 2),
+                "score": round(float(sm[best]), 4),
+            })
+        else:
+            answers.append({"id": q["id"], "status": "NOT_FOUND"})
+        evidence.append({
+            "id": q["id"], "decision": reason,
+            "candidate": {"video_id": idx.video_ids[int(idx.frame_video[best])],
+                          "time_s": round(float(idx.frame_time[best]), 2),
+                          "score": round(float(sm[best]), 4)},
+            "box": [round(float(v), 4) for v in idx.region_box[int(best_row[best])]],
+            "phrases": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in d.items()}
+                        for d in ev["items"]] if ev else None,
         })
-        evidence.append({"id": q["id"],
-                         "box": [round(float(v), 4) for v in idx.region_box[int(best_row[best])]]})
 
     Path(out_path).write_text(json.dumps(answers, indent=2), encoding="utf-8")
     if evidence_path:

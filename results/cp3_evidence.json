@@ -1,0 +1,637 @@
+[
+  {
+    "id": "Q01",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 52.5,
+      "score": 0.1589
+    },
+    "box": [
+      0.272,
+      0.0,
+      0.8345,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "the indoor waiting area",
+        "score": 0.1358,
+        "colour_margin": null
+      },
+      {
+        "phrase": "benches",
+        "score": 0.1192,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q02",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V2",
+      "time_s": 19.0,
+      "score": 0.1794
+    },
+    "box": [
+      0.3198,
+      0.0,
+      0.8823,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "a large white bus passing",
+        "score": 0.1391,
+        "colour_margin": 0.0032
+      },
+      {
+        "phrase": "a parking lot",
+        "score": 0.1236,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q03",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V2",
+      "time_s": 34.0,
+      "score": 0.1777
+    },
+    "box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "someone riding a bicycle",
+        "score": 0.1334,
+        "colour_margin": null
+      },
+      {
+        "phrase": "parked cars",
+        "score": 0.1399,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q04",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 24.0,
+      "score": 0.1332
+    },
+    "box": [
+      0.3584,
+      0.0,
+      0.5918,
+      0.4148
+    ],
+    "phrases": [
+      {
+        "phrase": "a person seated",
+        "score": 0.135,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a pink bench",
+        "score": 0.1257,
+        "colour_margin": 0.0199
+      },
+      {
+        "phrase": "a window",
+        "score": 0.0821,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q05",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V2",
+      "time_s": 56.5,
+      "score": 0.1412
+    },
+    "box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "a pedestrian walking left",
+        "score": 0.1418,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q06",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 53.0,
+      "score": 0.0747
+    },
+    "box": [
+      0.7334,
+      0.2185,
+      1.0,
+      0.6924
+    ],
+    "phrases": [
+      {
+        "phrase": "a camouflage-pattern backpack resting",
+        "score": 0.0954,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a black bench",
+        "score": 0.1253,
+        "colour_margin": 0.0158
+      }
+    ]
+  },
+  {
+    "id": "Q07",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V2",
+      "time_s": 7.5,
+      "score": 0.1262
+    },
+    "box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "a small red fire hydrant",
+        "score": 0.0608,
+        "colour_margin": -0.0033
+      },
+      {
+        "phrase": "grass",
+        "score": 0.056,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a parking lot",
+        "score": 0.1327,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q08",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V3",
+      "time_s": 48.5,
+      "score": 0.1247
+    },
+    "box": [
+      0.1957,
+      0.4736,
+      0.3357,
+      0.7227
+    ],
+    "phrases": [
+      {
+        "phrase": "the silver drink dispensers",
+        "score": 0.0737,
+        "colour_margin": -0.0131
+      },
+      {
+        "phrase": "a table",
+        "score": 0.1203,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the gym bleachers",
+        "score": 0.1465,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q09",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V4",
+      "time_s": 59.5,
+      "score": 0.1453
+    },
+    "box": [
+      0.4343,
+      0.3108,
+      0.7554,
+      0.8857
+    ],
+    "phrases": [
+      {
+        "phrase": "the orange snack packets",
+        "score": 0.0817,
+        "colour_margin": -0.0098
+      },
+      {
+        "phrase": "a folding table",
+        "score": 0.1038,
+        "colour_margin": null
+      },
+      {
+        "phrase": "lockers",
+        "score": 0.1353,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q10",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V3",
+      "time_s": 0.0,
+      "score": 0.1749
+    },
+    "box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "a red top standing",
+        "score": 0.1163,
+        "colour_margin": 0.0114
+      },
+      {
+        "phrase": "the wooden gym floor",
+        "score": 0.1454,
+        "colour_margin": null
+      },
+      {
+        "phrase": "chairs",
+        "score": 0.0865,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q11",
+    "decision": "weak phrase \"a high bun bending\" 0.048 < 0.055",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 57.5,
+      "score": 0.0936
+    },
+    "box": [
+      0.6479,
+      0.1519,
+      0.8481,
+      0.5073
+    ],
+    "phrases": [
+      {
+        "phrase": "a black jacket",
+        "score": 0.0941,
+        "colour_margin": 0.0078
+      },
+      {
+        "phrase": "green shoes",
+        "score": 0.0696,
+        "colour_margin": -0.0125
+      },
+      {
+        "phrase": "a high bun bending",
+        "score": 0.0484,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a bag",
+        "score": 0.0992,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the floor",
+        "score": 0.0844,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q12",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V3",
+      "time_s": 46.0,
+      "score": 0.1635
+    },
+    "box": [
+      0.2002,
+      0.478,
+      0.3269,
+      0.7031
+    ],
+    "phrases": [
+      {
+        "phrase": "light blue reaching",
+        "score": 0.0733,
+        "colour_margin": -0.0193
+      },
+      {
+        "phrase": "the drinks",
+        "score": 0.0743,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the table",
+        "score": 0.1017,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the gym bleachers",
+        "score": 0.1469,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q13",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V4",
+      "time_s": 6.5,
+      "score": 0.1521
+    },
+    "box": [
+      0.3333,
+      0.3962,
+      0.5981,
+      0.8706
+    ],
+    "phrases": [
+      {
+        "phrase": "a blue shirt getting up",
+        "score": 0.1073,
+        "colour_margin": 0.0115
+      },
+      {
+        "phrase": "the chair",
+        "score": 0.0842,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the snack table",
+        "score": 0.1341,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q14",
+    "decision": "weak phrase \"a cyclist riding\" 0.049 < 0.055",
+    "candidate": {
+      "video_id": "V3",
+      "time_s": 53.5,
+      "score": 0.1121
+    },
+    "box": [
+      0.1475,
+      0.0282,
+      0.6943,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "a cyclist riding",
+        "score": 0.0492,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the wooden floor",
+        "score": 0.0947,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the gym",
+        "score": 0.1087,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q15",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 53.0,
+      "score": 0.0969
+    },
+    "box": [
+      0.0,
+      0.0,
+      0.5625,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "the small freestanding sign",
+        "score": 0.058,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a slim black pole",
+        "score": 0.068,
+        "colour_margin": 0.0054
+      },
+      {
+        "phrase": "the pale wall",
+        "score": 0.0577,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the waiting room",
+        "score": 0.1336,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q16",
+    "decision": "another colour fits \"a bright yellow school bus driving\" better (-0.052)",
+    "candidate": {
+      "video_id": "V2",
+      "time_s": 21.0,
+      "score": 0.1229
+    },
+    "box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "a bright yellow school bus driving",
+        "score": 0.071,
+        "colour_margin": -0.0524
+      },
+      {
+        "phrase": "the parked cars",
+        "score": 0.1323,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q17",
+    "decision": "weak phrase \"a light top\" 0.042 < 0.055",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 53.0,
+      "score": 0.101
+    },
+    "box": [
+      0.7334,
+      0.2185,
+      1.0,
+      0.6924
+    ],
+    "phrases": [
+      {
+        "phrase": "a light-colored handbag",
+        "score": 0.0735,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a black bench",
+        "score": 0.1253,
+        "colour_margin": 0.0158
+      },
+      {
+        "phrase": "a seated person",
+        "score": 0.1154,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a light top",
+        "score": 0.0415,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q18",
+    "decision": "weak phrase \"a bright yellow motorcycle helmet\" -0.001 < 0.055",
+    "candidate": {
+      "video_id": "V4",
+      "time_s": 16.5,
+      "score": 0.1369
+    },
+    "box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    "phrases": [
+      {
+        "phrase": "the locker-lined hallway",
+        "score": 0.166,
+        "colour_margin": null
+      },
+      {
+        "phrase": "a bright yellow motorcycle helmet",
+        "score": -0.001,
+        "colour_margin": -0.0285
+      }
+    ]
+  },
+  {
+    "id": "Q19",
+    "decision": "ok",
+    "candidate": {
+      "video_id": "V4",
+      "time_s": 13.5,
+      "score": 0.142
+    },
+    "box": [
+      0.4238,
+      0.2808,
+      0.7681,
+      0.897
+    ],
+    "phrases": [
+      {
+        "phrase": "an exchange",
+        "score": 0.0606,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the snack table",
+        "score": 0.1256,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the customer",
+        "score": 0.0783,
+        "colour_margin": null
+      },
+      {
+        "phrase": "dark sunglasses reaches",
+        "score": 0.0893,
+        "colour_margin": null
+      },
+      {
+        "phrase": "the seller",
+        "score": 0.0751,
+        "colour_margin": null
+      }
+    ]
+  },
+  {
+    "id": "Q20",
+    "decision": "weak phrase \"a red bicycle parked\" 0.030 < 0.055",
+    "candidate": {
+      "video_id": "V1",
+      "time_s": 24.0,
+      "score": 0.0793
+    },
+    "box": [
+      0.3584,
+      0.0,
+      0.5918,
+      0.4148
+    ],
+    "phrases": [
+      {
+        "phrase": "a red bicycle parked",
+        "score": 0.0303,
+        "colour_margin": -0.0269
+      },
+      {
+        "phrase": "the pink bench",
+        "score": 0.1197,
+        "colour_margin": 0.0164
+      },
+      {
+        "phrase": "the waiting room",
+        "score": 0.1293,
+        "colour_margin": null
+      }
+    ]
+  }
+]

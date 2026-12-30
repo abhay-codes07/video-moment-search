@@ -20,3 +20,14 @@
   `tools/evaluate.py`, `tools/compare_sheet.py`, `tests/`.
 - New dependency: `opencv-python-headless`.
 - `answers.json` and `contact_sheet.jpg` now cover all four videos, 13 queries.
+
+## Checkpoint 3
+- `search` can answer `{"id": ..., "status": "NOT_FOUND"}`. Rule in
+  `vsearch/verify.py`: weakest phrase below 0.055, or another colour beating
+  the stated colour by more than 0.021. `--no-reject` restores Checkpoint 2
+  answers; `--min-phrase` and `--colour-margin` override the thresholds.
+- `--evidence` output now includes the candidate, phrase scores and decision.
+- Added `eval/calibration_queries.json`, `tools/calibrate.py`,
+  `results/baseline_cp2_answers.json`, `results/cp3_evidence.json`,
+  `results/cp3_before_after.jpg`; `tools/evaluate.py` scores rejections.
+- `answers.json` and `contact_sheet.jpg` cover 20 queries.

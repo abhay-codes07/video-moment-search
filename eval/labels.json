@@ -1,16 +1,147 @@
 {
-  "_comment": "Hand labels made by watching the supplied clips. Used only by tools/evaluate.py to measure results; never read by index or search. Intervals are [start_s, end_s] where the requested evidence is visible.",
-  "Q01": {"V1": [[0, 60]]},
-  "Q02": {"V2": [[14, 23]]},
-  "Q03": {"V2": [[31, 38]]},
-  "Q04": {"V1": [[0, 60]]},
-  "Q05": {"V2": [[40, 60]]},
-  "Q06": {"V1": [[0, 60]]},
-  "Q07": {"V2": [[0, 60]]},
-  "Q08": {"V3": [[0, 60]]},
-  "Q09": {"V4": [[0, 60]]},
-  "Q10": {"V3": [[0, 12]]},
-  "Q11": {"V4": [[26, 36]]},
-  "Q12": {"V3": [[43, 51]]},
-  "Q13": {"V4": [[8, 11]]}
+  "_comment": "Hand labels made by watching the supplied clips. Used only by the tools in tools/ to measure results; never read by index or search. Intervals are [start_s, end_s] where the requested evidence is visible; \"NOT_FOUND\" means nothing in V1-V4 matches. Q01-Q13 and C01-C12 (eval/calibration_queries.json, written by me, all NOT_FOUND) are the calibration set for the rejection threshold. Q14-Q20 are held out.",
+  "Q01": {
+    "V1": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q02": {
+    "V2": [
+      [
+        14,
+        23
+      ]
+    ]
+  },
+  "Q03": {
+    "V2": [
+      [
+        31,
+        38
+      ]
+    ]
+  },
+  "Q04": {
+    "V1": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q05": {
+    "V2": [
+      [
+        40,
+        60
+      ]
+    ]
+  },
+  "Q06": {
+    "V1": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q07": {
+    "V2": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q08": {
+    "V3": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q09": {
+    "V4": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q10": {
+    "V3": [
+      [
+        0,
+        12
+      ]
+    ]
+  },
+  "Q11": {
+    "V4": [
+      [
+        26,
+        36
+      ]
+    ]
+  },
+  "Q12": {
+    "V3": [
+      [
+        43,
+        51
+      ]
+    ]
+  },
+  "Q13": {
+    "V4": [
+      [
+        8,
+        11
+      ]
+    ]
+  },
+  "Q14": "NOT_FOUND",
+  "Q15": {
+    "V1": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q16": "NOT_FOUND",
+  "Q17": {
+    "V1": [
+      [
+        0,
+        60
+      ]
+    ]
+  },
+  "Q18": "NOT_FOUND",
+  "Q19": {
+    "V4": [
+      [
+        50,
+        54
+      ]
+    ]
+  },
+  "Q20": "NOT_FOUND",
+  "C01": "NOT_FOUND",
+  "C02": "NOT_FOUND",
+  "C03": "NOT_FOUND",
+  "C04": "NOT_FOUND",
+  "C05": "NOT_FOUND",
+  "C06": "NOT_FOUND",
+  "C07": "NOT_FOUND",
+  "C08": "NOT_FOUND",
+  "C09": "NOT_FOUND",
+  "C10": "NOT_FOUND",
+  "C11": "NOT_FOUND",
+  "C12": "NOT_FOUND"
 }

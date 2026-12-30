@@ -1,0 +1,14 @@
+[
+  {"id": "C01", "text": "Find a dog running across the parking lot."},
+  {"id": "C02", "text": "Show a person riding a horse on the grass."},
+  {"id": "C03", "text": "Find a red double-decker bus passing through the parking lot."},
+  {"id": "C04", "text": "Show a green fire hydrant next to the parked cars."},
+  {"id": "C05", "text": "Find a person in a wheelchair in the waiting room."},
+  {"id": "C06", "text": "Show a child sitting on a blue bench near a window."},
+  {"id": "C07", "text": "Find a basketball game being played on the wooden gym floor."},
+  {"id": "C08", "text": "Show a person mopping the wooden gym floor."},
+  {"id": "C09", "text": "Find a vending machine in the locker-lined hallway."},
+  {"id": "C10", "text": "Show a person in a bright orange safety vest at the snack table."},
+  {"id": "C11", "text": "Find a motorcycle parked between the cars in the parking lot."},
+  {"id": "C12", "text": "Show a person holding an open umbrella in the hallway."}
+]

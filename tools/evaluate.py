@@ -9,9 +9,12 @@ import json
 from pathlib import Path
 
 
-def judge(ans: dict, label: dict) -> str:
-    if ans.get("status") != "FOUND":
-        return "MISS (not found)"
+def judge(ans: dict, label) -> str:
+    found = ans.get("status") == "FOUND"
+    if label == "NOT_FOUND":
+        return "FALSE MATCH" if found else "REJECTED (correct)"
+    if not found:
+        return "LOST (genuine match rejected)"
     spans = label.get(ans["video_id"])
     if spans is None:
         return "MISS (wrong video)"
@@ -27,7 +30,7 @@ def main() -> None:
     a = ap.parse_args()
     labels = json.loads(Path(a.labels).read_text())
     runs = [{x["id"]: x for x in json.loads(Path(p).read_text())} for p in a.answers]
-    ids = [k for k in labels if not k.startswith("_")]
+    ids = [k for k in labels if not k.startswith("_") and any(k in r for r in runs)]
     hits = [0] * len(runs)
     for qid in ids:
         cells = []
@@ -37,11 +40,12 @@ def main() -> None:
                 continue
             x = run[qid]
             v = judge(x, labels[qid])
-            hits[i] += v == "HIT"
-            cells.append(f'{x.get("video_id")}@{x.get("time_s")} {x.get("score")} {v}')
+            hits[i] += v in ("HIT", "REJECTED (correct)")
+            where = f'{x.get("video_id")}@{x.get("time_s")} {x.get("score")} ' if x.get("status") == "FOUND" else ""
+            cells.append(where + v)
         print(f"{qid}: " + " | ".join(cells))
     for p, h in zip(a.answers, hits):
-        print(f"{p}: {h}/{len(ids)} hits")
+        print(f"{p}: {h}/{len(ids)} correct (hits + correct rejections)")
 
 
 if __name__ == "__main__":
