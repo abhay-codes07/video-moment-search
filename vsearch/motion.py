@@ -17,9 +17,32 @@ SMALL = (480, 270)          # (w, h) used for the background model
 PADS = (1.6, 3.2)           # tight crop for attributes, wide crop for context
 
 
-def background(small_frames: np.ndarray, stride: int = 4) -> np.ndarray:
-    """Per-pixel temporal median of (N, h, w, 3) uint8 frames."""
-    return np.median(small_frames[::stride], axis=0).astype(np.uint8)
+BG_STRIDE = 4               # every 4th sampled frame feeds the background
+BG_MAX = 240                # hard cap on stored background frames (about 93 MB)
+
+
+class BackgroundBuilder:
+    """Collects a bounded, evenly spaced subset of low-res frames for the median.
+
+    Memory stays below BG_MAX frames however long the video is: when the cap is
+    reached every other stored frame is dropped and the stride doubles.
+    """
+
+    def __init__(self):
+        self.frames, self.stride, self.n = [], BG_STRIDE, 0
+
+    def add(self, small: np.ndarray) -> None:
+        if self.n % self.stride == 0:
+            self.frames.append(small)
+            if len(self.frames) > BG_MAX:
+                self.frames = self.frames[::2]
+                self.stride *= 2
+        self.n += 1
+
+    def result(self) -> np.ndarray | None:
+        if not self.frames:
+            return None
+        return np.median(np.stack(self.frames), axis=0).astype(np.uint8)
 
 
 def motion_boxes(small: np.ndarray, bg: np.ndarray, thr: int = 28,
@@ -54,5 +77,6 @@ def expand(box, pad: float, aspect: float, min_h: float = 0.22):
     return (x0, y0, x0 + w, y0 + h)
 
 
-def subject_boxes(small: np.ndarray, bg: np.ndarray, aspect: float) -> list[tuple]:
-    return [expand(b, p, aspect) for b in motion_boxes(small, bg) for p in PADS]
+def subject_boxes(small: np.ndarray, bg: np.ndarray, aspect: float,
+                  max_boxes: int = 4, pads: tuple = PADS) -> list[tuple]:
+    return [expand(b, p, aspect) for b in motion_boxes(small, bg, max_boxes=max_boxes) for p in pads]

@@ -101,3 +101,44 @@ because lowering the floor to save it would be tuning on the held-out set.
 
 **Not verified.** Any vision-language verifier. CPU latency. Negatives beyond
 the 16 used here.
+
+## Checkpoint 4
+
+**Instruction.** Save the Checkpoint 3 answers on all 24 queries. Enforce event
+order for after/before queries. Pick one bottleneck, change one thing, and
+measure baseline and final under identical conditions.
+
+**Check 1 - does the ordering rule do anything?** Printed, for every ordered
+query, the context peak and the eligible window, and wrote three probe queries
+with the relation flipped. In V2 the answers moved to the correct side of the
+context event. For Q23 the context was located at 54 s although the bending
+happens at 26-36 s. Decision: keep the rule, report Q23 as right partly by
+luck.
+
+**Check 2 - a rejection that looked wrong.** Q21 came back NOT_FOUND. The
+evidence file showed the failing phrase was the single word "visible".
+Decision: treat words about being seen as non-evidence in the phrase splitter.
+This was found on a public query, so it is a fix made with knowledge of the
+test set; the calibration and held-out counts were re-run and did not change
+for Q01-Q20.
+
+**Check 3 - benchmark the claim, not the impression.** One-off runs suggested
+45 ms to 15 ms. `tools/bench.py` then measured both code paths in one process:
+warm-up pass, 5 passes x 24 queries, GPU synchronised before each clock read.
+Median 41.3 to 13.5 ms, p95 58.7 to 19.9 ms. Answers compared field by field:
+identical except scores (max difference 0.0001).
+
+**Check 4 - refactor safety.** After restructuring the indexer for bounded
+memory, rebuilt the index and compared it with the previous one: same shape,
+same boxes, max embedding difference 0.0.
+
+**Check 5 - I wrote a claim into the report that the data did not support**
+(that the first ordering rule picked the bus frame for Q05). The debug output
+showed the peak at 34.5 s, so the claim was removed before committing.
+
+**Suggestions.** Accepted: text batching. Changed: the error-minimising
+rejection threshold. Rejected: caching text embeddings across benchmark passes.
+Details in `REPORT.md`.
+
+**Not verified.** CPU timings and peak memory. Behaviour on moving-camera
+footage, on videos longer than one minute, or on more than four videos.

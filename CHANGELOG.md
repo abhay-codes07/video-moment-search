@@ -31,3 +31,17 @@
   `results/baseline_cp2_answers.json`, `results/cp3_evidence.json`,
   `results/cp3_before_after.jpg`; `tools/evaluate.py` scores rejections.
 - `answers.json` and `contact_sheet.jpg` cover 20 queries.
+
+## Checkpoint 4
+- Event order: "X after/before/once Y" and "After Y, X" restrict the answer to
+  the right side of the context event (`order_mask`). `--no-order` disables it.
+- Repeated search: all text for a query is encoded in one batch (`TextBank`);
+  `--no-text-batching` keeps the old path for benchmarking. `tools/bench.py`,
+  `results/bench_cp4.json`.
+- `Searcher` class loads index and model once; `run_search` uses it.
+- Indexer: bounded-memory background pass, unreadable files skipped with a
+  warning, `--crops auto|full|light|none` (auto = light on CPU).
+- Phrase splitter ignores words about being seen ("visible", "shown", ...).
+- `REPORT.md`, `results/baseline_cp3_answers.json`, `results/cp4_evidence.json`,
+  `results/cp4_before_after.jpg`; `answers.json` and `contact_sheet.jpg` cover
+  all 24 public queries. 17 tests.

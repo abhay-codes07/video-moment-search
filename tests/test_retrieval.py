@@ -127,3 +127,74 @@ def test_rejection_rule_on_the_failures_that_were_investigated():
     assert decide(genuine_small)[0] is True
     no_colour = {"min_phrase": 0.09, "weakest": "x", "colour_margin": None, "colour_phrase": None}
     assert decide(no_colour)[0] is True
+
+
+# --- Checkpoint 4: event order and repeated search ---------------------------
+
+def test_leading_and_trailing_order_clauses_parse_the_same_way():
+    assert split_temporal(clean_query(
+        "After bending down over a black bag, show the customer upright again at the snack table.")) == (
+        "the customer upright again at the snack table", "after", "bending down over a black bag")
+    assert split_temporal(clean_query(
+        "Show the bus crossing in front of the orange lift, before the cyclist appears.")) == (
+        "the bus crossing in front of the orange lift", "before", "the cyclist appears")
+
+
+def test_order_mask_uses_last_context_moment_for_after_and_first_for_before():
+    from vsearch.search import order_mask
+    t = np.arange(20, dtype=np.float32)
+    video = np.zeros(20, dtype=int)
+    ctx = np.full(20, 0.05, dtype=np.float32)
+    ctx[4:7] = 0.15                      # context happens at 4-6 s ...
+    ctx[10:13] = 0.15                    # ... and again at 10-12 s
+    after = order_mask(ctx, video, t, "after")
+    before = order_mask(ctx, video, t, "before")
+    assert after[14:].all() and not after[:14].any()     # later than the LAST context moment (+1 s gap)
+    assert before[:3].all() and not before[3:].any()     # earlier than the FIRST one
+
+
+def test_order_mask_never_empties_a_video():
+    from vsearch.search import order_mask
+    t = np.arange(5, dtype=np.float32)
+    ctx = np.array([0.05, 0.05, 0.05, 0.05, 0.2], dtype=np.float32)   # context at the very end
+    assert order_mask(ctx, np.zeros(5, dtype=int), t, "after").all()  # nothing after it: leave unrestricted
+
+
+def test_event_after_context_beats_a_higher_scoring_earlier_event():
+    """Replay of the Q24 situation: the same kind of event happens before and after the context."""
+    from vsearch.search import order_mask
+    t = np.arange(12, dtype=np.float32)
+    video = np.zeros(12, dtype=int)
+    event = np.array([0.1, 0.19, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.17, 0.1, 0.1], dtype=np.float32)
+    ctx = np.array([0.05] * 5 + [0.2] + [0.05] * 6, dtype=np.float32)   # context at 5 s
+    assert int(event.argmax()) == 1                                      # unordered: the early one wins
+    keep = order_mask(ctx, video, t, "after")
+    assert int(np.where(keep, event, -np.inf).argmax()) == 9             # ordered: the later one
+
+
+def test_text_batching_makes_one_encoder_call_and_changes_nothing():
+    from vsearch.search import TextBank
+
+    class FakeEncoder:
+        def __init__(self):
+            self.calls = 0
+        def encode_texts(self, texts):
+            self.calls += 1
+            return np.array([[len(t), sum(map(ord, t)) % 97] for t in texts], dtype=np.float32)
+
+    texts = ["a bus", "a white bus", "a red bus", "a parking lot"]
+    slow, fast = FakeEncoder(), FakeEncoder()
+    a, b = TextBank(slow, batch=False), TextBank(fast, batch=True)
+    b.prefill(texts)
+    out_a = [a([texts[0]]), a(texts[1:3]), a([texts[3]])]
+    out_b = [b([texts[0]]), b(texts[1:3]), b([texts[3]])]
+    assert slow.calls == 3 and fast.calls == 1
+    assert all(np.array_equal(x, y) for x, y in zip(out_a, out_b))
+
+
+def test_background_builder_is_bounded():
+    from vsearch.motion import BG_MAX, BackgroundBuilder
+    b = BackgroundBuilder()
+    for i in range(5000):                                  # about 40 minutes at 2 fps
+        b.add(np.full((2, 2, 3), i % 255, dtype=np.uint8))
+    assert len(b.frames) <= BG_MAX and b.result().shape == (2, 2, 3)

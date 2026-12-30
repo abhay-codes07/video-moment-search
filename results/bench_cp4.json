@@ -1,0 +1,37 @@
+{
+  "device": "cuda",
+  "model_id": "google/siglip2-base-patch16-384",
+  "queries": 24,
+  "passes": 5,
+  "warmup_passes": 1,
+  "index": {
+    "frames_processed": 480,
+    "images_encoded": 3588,
+    "index_bytes": 5558704,
+    "indexing_s": 96.88,
+    "sample_fps": 2.0,
+    "crop_profile": "full"
+  },
+  "in_process_load_s": 26.18,
+  "caching": "none between queries or passes",
+  "baseline_unbatched": {
+    "n": 120,
+    "median_ms": 41.31,
+    "p95_ms": 58.73,
+    "mean_ms": 42.5,
+    "max_ms": 105.55
+  },
+  "final_batched": {
+    "n": 120,
+    "median_ms": 13.47,
+    "p95_ms": 19.88,
+    "mean_ms": 13.73,
+    "max_ms": 21.57
+  },
+  "answers_identical_except_score": true,
+  "max_score_difference": 0.0001,
+  "cold_start_s": {
+    "baseline_unbatched": 34.74,
+    "final_batched": 34.47
+  }
+}

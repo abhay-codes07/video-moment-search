@@ -34,7 +34,9 @@ _DET = re.compile(r"^(a|an|the|some|several|one|two|three)\s+", re.I)
 # Words that name a position or a generic agent rather than something to look for.
 _VAGUE = {"edge", "foreground", "background", "side", "left", "right", "front", "back", "middle",
           "centre", "center", "top", "bottom", "corner", "area", "scene", "view", "frame", "rows",
-          "row", "block", "entire", "whole", "someone", "somebody", "person", "people", "something"}
+          "row", "block", "entire", "whole", "someone", "somebody", "person", "people", "something",
+          # words about being seen rather than about what is seen
+          "visible", "seen", "shown", "showing", "located", "present", "there", "here", "same"}
 _OR = re.compile(r"\b([\w\-]+)\s+or\s+([\w\-]+)\b", re.I)
 
 COLOURS = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white",
@@ -72,8 +74,22 @@ def colour_swaps(phrase: str) -> list[str]:
     return [phrase[: m.start()] + c + phrase[m.end():] for c in COLOURS if c != stated]
 
 
-def evidence(idx, enc, text: str, frame: int, window_s: float = 2.0) -> dict:
-    """Phrase scores and colour margins around `frame` (cosine similarity scale)."""
+def texts_needed(text: str) -> list[str]:
+    """Every string evidence() will ask for, so they can be encoded in one batch."""
+    out = []
+    for p in phrases(text):
+        for v in variants(p):
+            out.append(v)
+            out.extend(colour_swaps(v))
+    return out
+
+
+def evidence(idx, encode, text: str, frame: int, window_s: float = 2.0) -> dict:
+    """Phrase scores and colour margins around `frame` (cosine similarity scale).
+
+    `encode` maps a list of strings to unit vectors (an Encoder.encode_texts or
+    a search.TextBank).
+    """
     near = np.flatnonzero((idx.frame_video == idx.frame_video[frame]) &
                           (np.abs(idx.frame_time - idx.frame_time[frame]) <= window_s))
     emb = idx.emb[np.flatnonzero(np.isin(idx.region_frame, near))]
@@ -83,7 +99,7 @@ def evidence(idx, enc, text: str, frame: int, window_s: float = 2.0) -> dict:
         best = None
         for v in variants(p):
             swaps = colour_swaps(v)
-            s = emb @ enc.encode_texts([v] + swaps).T              # (regions, 1 + swaps)
+            s = emb @ encode([v] + swaps).T                        # (regions, 1 + swaps)
             r = int(s[:, 0].argmax())
             score = float(s[r, 0])
             margin = float(score - s[r, 1:].max()) if swaps else None

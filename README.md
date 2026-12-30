@@ -3,6 +3,9 @@
 Index a folder of videos once, then answer text queries with one frame each
 (video ID + timestamp in seconds from the start of that file).
 
+Start with `REPORT.md` for results and measurements; `NOTES.md` has the full
+history per checkpoint.
+
 ## Setup
 
     python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -36,7 +39,11 @@ than 0.021. Scores of FOUND answers are unchanged by the check.
 
 Optional flags: `index --fps 2 --model <hf id> --device cpu|cuda --batch-size 32
 --no-motion --tiles 3x2`, `search --smooth 2 --region-weight 0.5 --stats stats.json
---evidence evidence.json --no-reject --min-phrase 0.055 --colour-margin -0.021`.
+--evidence evidence.json --no-reject --no-order --no-text-batching --min-phrase 0.055
+--colour-margin -0.021`, and `index --crops auto|full|light|none`.
+
+Queries of the form "X after Y", "X before Y" or "After Y, X" return a frame of
+X on the stated side of Y in the same video.
 
 Reproduce Checkpoint 1 exactly: `git checkout checkpoint-1`, or on the current
 code `index --no-motion` and `search --region-weight 0 --smooth 1`.
@@ -47,6 +54,7 @@ Extras:
     python tools/inspect_scores.py --index index --queries queries.json --labels eval/labels.json
     python tools/evaluate.py --answers results/baseline_cp1_answers.json answers.json
     python tools/compare_sheet.py --videos videos --queries queries.json --before results/baseline_cp1_answers.json --after answers.json --evidence results/cp2_evidence.json --out results/before_after.jpg
+    python tools/bench.py --index index --queries queries.json --passes 5 --out results/bench_cp4.json
     python tools/calibrate.py --index index --queries queries.json eval/calibration_queries.json
     python -m pytest -q
 
@@ -67,7 +75,8 @@ Extras:
 | `answers.json`, `contact_sheet.jpg` | current results on all supplied clips and queries |
 | `results/` | frozen baseline answers per checkpoint, evidence files, before/after sheets |
 | `eval/calibration_queries.json` | negative queries written for threshold calibration |
-| `NOTES.md` | design choices, measurements, failure analysis |
+| `REPORT.md` | final two-page report (Checkpoint 4) |
+| `NOTES.md` | design choices, measurements, failure analysis per checkpoint |
 | `AGENT_LOG.md` | how the coding agent was instructed and checked |
 | `CHANGELOG.md` | changes per checkpoint |
 

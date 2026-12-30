@@ -50,9 +50,14 @@ def crop(img, box):
     return img.crop((int(x0 * W), int(y0 * H), int(round(x1 * W)), int(round(y1 * H))))
 
 
+# Crop budget per frame as (max blobs, zoom levels).  A CPU encodes roughly two
+# images per second, so the default there is a quarter of the GPU budget.
+CROP_PROFILES = {"full": (4, (1.6, 3.2)), "light": (2, (1.6,)), "none": (0, ())}
+
+
 def build_index(videos_dir: str, out_dir: str, model_id: str = DEFAULT_MODEL,
                 fps: float = 2.0, batch_size: int = 32, device: str = "auto",
-                tiles: str = DEFAULT_TILES, motion: bool = True) -> dict:
+                tiles: str = DEFAULT_TILES, motion: bool = True, crops: str = "auto") -> dict:
     from . import motion as mo
 
     out = Path(out_dir)
@@ -61,6 +66,12 @@ def build_index(videos_dir: str, out_dir: str, model_id: str = DEFAULT_MODEL,
     enc = Encoder(model_id, device)
     t_model = time.perf_counter() - t0
     grid = tile_boxes(parse_tiles(tiles))
+    if crops == "auto":
+        crops = "full" if enc.device in ("cuda", "mps") else "light"
+    if not motion:
+        crops = "none"
+    max_blobs, pads = CROP_PROFILES[crops]
+    motion = max_blobs > 0
 
     embs: list[np.ndarray] = []
     video_ids: list[str] = []
@@ -84,34 +95,47 @@ def build_index(videos_dir: str, out_dir: str, model_id: str = DEFAULT_MODEL,
 
     t1 = time.perf_counter()
     t_bg = 0.0
-    for vi, path in enumerate(list_videos(videos_dir)):
+    skipped = []
+    for path in list_videos(videos_dir):
         vid = path.stem  # files are named by video ID
-        video_ids.append(vid)
         n0, r0 = len(frame_time), len(region_frame)
+        vi = len(video_ids)
+        try:
+            bg = None
+            if motion:
+                # Pass 1: a bounded set of 480x270 copies for the background
+                # median, so a clip never sits in memory at full size.
+                tb = time.perf_counter()
+                builder = mo.BackgroundBuilder()
+                for _, img in sample_frames(path, fps):
+                    builder.add(np.asarray(img.resize(mo.SMALL)))
+                bg = builder.result()
+                t_bg += time.perf_counter() - tb
 
-        bg = small_frames = None
-        if motion:
-            # Pass 1: low-resolution copies only (about 0.4 MB per frame), so a
-            # whole clip never sits in memory at full size.
-            tb = time.perf_counter()
-            small_frames = np.stack([np.asarray(img.resize(mo.SMALL)) for _, img in sample_frames(path, fps)])
-            bg = mo.background(small_frames)
-            t_bg += time.perf_counter() - tb
-
-        for i, (t, img) in enumerate(sample_frames(path, fps)):
-            f = len(frame_time)
-            frame_time.append(t)
-            frame_video.append(vi)
-            add(img, FULL, f)
-            for box in grid:
-                add(img, box, f)
-            if motion and i < len(small_frames):
-                for box in mo.subject_boxes(small_frames[i], bg, img.size[0] / img.size[1]):
+            for t, img in sample_frames(path, fps):
+                f = len(frame_time)
+                frame_time.append(t)
+                frame_video.append(vi)
+                add(img, FULL, f)
+                for box in grid:
                     add(img, box, f)
-            flush()
+                if bg is not None:
+                    small = np.asarray(img.resize(mo.SMALL))
+                    for box in mo.subject_boxes(small, bg, img.size[0] / img.size[1], max_blobs, pads):
+                        add(img, box, f)
+                flush()
+        except Exception as e:  # one unreadable file must not lose the whole collection
+            print(f"[index] WARNING {path.name}: {type(e).__name__}: {e}", flush=True)
+        if len(frame_time) == n0:
+            skipped.append(path.name)
+            print(f"[index] WARNING {path.name}: no frames decoded, skipped", flush=True)
+            continue
+        video_ids.append(vid)
         per_video[vid] = {"frames": len(frame_time) - n0, "regions": len(region_frame) - r0,
-                          "last_time_s": frame_time[-1] if len(frame_time) > n0 else None}
+                          "last_time_s": frame_time[-1]}
         print(f"[index] {vid}: {per_video[vid]['frames']} frames, {per_video[vid]['regions']} regions", flush=True)
+    if not frame_time:
+        raise RuntimeError(f"no frames could be decoded from {videos_dir}")
     flush(force=True)
     t_index = time.perf_counter() - t1
 
@@ -131,6 +155,8 @@ def build_index(videos_dir: str, out_dir: str, model_id: str = DEFAULT_MODEL,
         "sample_fps": fps,
         "tiles": tiles,
         "motion_crops": bool(motion),
+        "crop_profile": crops,
+        "skipped_files": skipped,
         "video_ids": video_ids,
         "per_video": per_video,
         "frames_processed": len(frame_time),

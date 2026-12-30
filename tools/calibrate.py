@@ -18,10 +18,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from vsearch.index import Index  # noqa: E402
-from vsearch.model import Encoder, clean_query, split_temporal  # noqa: E402
-from vsearch.search import DEFAULT_REGION_WEIGHT, DEFAULT_SMOOTH, score_query  # noqa: E402
-from vsearch.verify import decide, evidence  # noqa: E402
+from vsearch.search import Searcher  # noqa: E402
 
 
 def main() -> None:
@@ -33,26 +30,26 @@ def main() -> None:
     ap.add_argument("--calibration-upto", default="Q13")
     a = ap.parse_args()
 
-    idx = Index(a.index)
-    enc = Encoder(idx.meta["model_id"])
+    srch = Searcher(a.index)
+    idx = srch.idx
     labels = json.loads(Path(a.labels).read_text())
     queries = [q for p in a.queries for q in json.loads(Path(p).read_text(encoding="utf-8"))]
     rows = []
     for q in queries:
-        text = split_temporal(clean_query(q["text"]))[0]
-        sm, _ = score_query(idx, enc.encode_texts([text])[0], DEFAULT_REGION_WEIGHT, DEFAULT_SMOOTH)
-        b = int(np.argmax(sm))
-        ev = evidence(idx, enc, text, b)
-        accept, reason = decide(ev)
+        ans, info = srch.answer(q)
+        accept, reason = ans["status"] == "FOUND", info["decision"]
+        vid, t, full = info["candidate"]["video_id"], info["candidate"]["time_s"], info["candidate"]["score"]
+        scores = [p["score"] for p in info["phrases"]]
+        margins = [p["colour_margin"] for p in info["phrases"] if p["colour_margin"] is not None]
+        ev = {"min_phrase": min(scores), "colour_margin": min(margins) if margins else None}
         calib = q["id"].startswith(a.calibration_prefix) or q["id"] <= a.calibration_upto
         label = labels[q["id"]]
         positive = label != "NOT_FOUND"
-        vid, t = idx.video_ids[idx.frame_video[b]], float(idx.frame_time[b])
         right = positive and vid in label and any(lo <= t <= hi for lo, hi in label[vid])
         rows.append((calib, positive, accept, right))
         cm = "  n/a " if ev["colour_margin"] is None else f'{ev["colour_margin"]:+.3f}'
         print(f'{q["id"]} {"cal " if calib else "held"} {"POS" if positive else "NEG"} '
-              f'{vid}@{t:5.1f}{"*" if right else " "} full={sm[b]:.3f} min_phrase={ev["min_phrase"]:.3f} '
+              f'{vid}@{t:5.1f}{"*" if right else " "} full={full:.3f} min_phrase={ev["min_phrase"]:.3f} '
               f'colour={cm} -> {"FOUND    " if accept else "NOT_FOUND"} {reason if not accept else ""}')
     print("(* = candidate frame is inside the labelled interval)")
     for name, sel in (("calibration", True), ("held-out", False)):

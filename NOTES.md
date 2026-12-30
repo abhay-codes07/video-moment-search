@@ -395,3 +395,37 @@ A model that answers a yes/no question about the candidate frame (a small
 vision-language model) is the standard tool for this. I did not run one: the
 laptop had under 2 GB of free RAM and an earlier attempt to load a larger
 encoder was stopped for low memory. So this is untested here, not a result.
+
+## Checkpoint 4 - event order and repeated search
+
+The final report is `REPORT.md` (results on all 24 public queries,
+measurements, two failure analyses, suggestions accepted / changed / rejected).
+Extra detail that did not fit there:
+
+- `results/baseline_cp3_answers.json` is the Checkpoint 3 code on all 24
+  queries, saved before any change.
+- Ordering windows on the public queries (context peak, eligible range in the
+  answered video): Q05 34.5 s, 36.5-59.5 s; Q22 32.5 s, 0-29 s; Q23 54 s,
+  58.5-59.5 s (context mislocated; it happens at 26-36 s); Q24 9 s,
+  10.5-59.5 s (the person in light blue is also in view early, near the
+  chairs; "arrived there" is not resolved to the drinks table).
+- Three probe queries I wrote to check the mechanism in V2, where events are
+  large and clear: "the bus crossing ..., after the cyclist appears" moved from
+  16.5 s to 51.5 s; "a pedestrian walking across the parking lot before the bus
+  arrives" moved from 56 s to 1 s. The rule does what it says when the context
+  can be located; for small subjects (Q23, Q24) it cannot, for the same reason
+  as in Checkpoint 2.
+- Indexing profile, from two builds on the same GPU: 3,588 images in 96.9 s,
+  1,422 images in 69.6 s. That is roughly 13 ms per extra crop and about 50 s
+  that does not depend on crops (two decode passes and full-frame
+  preprocessing). Decoding, not the encoder, is the indexing bottleneck. I
+  chose to optimise repeated search instead and left this alone.
+- Robustness changes for an unseen collection: the background pass keeps at
+  most 240 low-resolution frames however long the video is; an unreadable file
+  is skipped with a warning instead of aborting; CPU-only machines default to
+  the lighter crop budget. The index built by the refactored code is
+  bit-identical to the Checkpoint 2/3 index (max difference 0.0).
+- `--no-order`, `--no-reject`, `--no-text-batching`, `--crops`, `--no-motion`
+  switch each stage off, so every earlier checkpoint's behaviour can be
+  reproduced from the current code; the `checkpoint-1` to `checkpoint-4` tags
+  give the exact snapshots.

@@ -42,23 +42,36 @@ def clean_query(text: str) -> str:
 
 
 _ORDER = re.compile(r"[,;]?\s+\b(after|before|once)\b\s+", re.IGNORECASE)
+_LEADING = re.compile(r"^\s*(after|before|once)\b\s+(.+?),\s+(.+)$", re.IGNORECASE)
 
 
 def split_temporal(text: str) -> tuple[str, str | None, str | None]:
-    """Split "<event> after/before/once <context>" into (event, relation, context).
+    """Split an ordered request into (event, relation, context).
+
+        "<event> after/before/once <context>"   ->  (event, relation, context)
+        "After/Before/Once <context>, <event>"  ->  (event, relation, context)
 
     A single frame cannot show "after the bus is gone"; a dual encoder treats
     the clause as a bag of nouns and is pulled toward frames that *contain* the
-    bus.  The requested event is the main clause, so that is what gets scored.
-    Returns (text, None, None) when there is no ordering word.
+    bus.  The requested event is scored on its own, and the context is used
+    only to decide which part of the video is eligible (see search.order_mask).
+    "once" is treated as "after".  Returns (text, None, None) when there is no
+    ordering word.
     """
+    m = _LEADING.match(text)
+    if m and len(m.group(2).split()) >= 2 and len(m.group(3).split()) >= 2:
+        return clean_query(m.group(3)), _rel(m.group(1)), m.group(2).strip().rstrip(".")
     m = _ORDER.search(text)
-    if not m or m.start() < 8:      # ordering word at the very start: leave alone
+    if not m or m.start() < 8:      # ordering word at the very start without a comma: leave alone
         return text, None, None
     main, ctx = text[: m.start()].strip(), text[m.end():].strip().rstrip(".")
     if len(main.split()) < 2 or not ctx:
         return text, None, None
-    return main, m.group(1).lower(), ctx
+    return main, _rel(m.group(1)), ctx
+
+
+def _rel(word: str) -> str:
+    return "before" if word.lower() == "before" else "after"
 
 
 class Encoder:
