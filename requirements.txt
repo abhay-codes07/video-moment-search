@@ -1,0 +1,9 @@
+# Python 3.10+
+# For GPU, install the CUDA build of torch first (see https://pytorch.org/get-started/locally/).
+torch>=2.2
+transformers>=4.49
+numpy>=1.26
+pillow>=10.0
+av>=12.0
+sentencepiece>=0.2
+protobuf>=4.25

@@ -1,0 +1,17 @@
+# footage and generated indexes stay local
+videos/
+*.mp4
+*.avi
+*.mov
+*.mkv
+index/
+index_*/
+*.npy
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+# secrets
+.env
+*.key
